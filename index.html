@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+    <title>🎲 Ludo King</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+        body{background:#1a0a2e;overflow:hidden;font-family:'Segoe UI',Arial,sans-serif;touch-action:none;position:fixed;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+
+        .screen{position:fixed;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:500}
+        .screen.hidden{display:none}
+
+        /* MENU */
+        #menuScreen{background:linear-gradient(180deg,#1a0a2e 0%,#2d1b4e 50%,#1a0a2e 100%)}
+        .menu-bg{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+        .menu-bg::before{content:'';position:absolute;width:100%;height:100%;background-image:linear-gradient(rgba(255,215,0,0.02) 1px,transparent 1px),linear-gradient(90deg,rgba(255,215,0,0.02) 1px,transparent 1px);background-size:50px 50px}
+        .m-glow{position:absolute;border-radius:50%;filter:blur(80px)}
+        .m-g1{width:300px;height:300px;background:rgba(255,50,50,0.06);top:10%;left:10%}
+        .m-g2{width:250px;height:250px;background:rgba(50,50,255,0.06);bottom:15%;right:10%}
+        .m-g3{width:200px;height:200px;background:rgba(50,200,50,0.06);top:40%;left:50%}
+
+        .menu-dice{font-size:clamp(60px,16vw,100px);z-index:2;animation:diceRoll 2s ease-in-out infinite;filter:drop-shadow(0 0 20px rgba(255,215,0,0.4))}
+        @keyframes diceRoll{0%,100%{transform:rotate(-15deg) scale(1)}50%{transform:rotate(15deg) scale(1.1)}}
+
+        .menu-tokens{display:flex;gap:12px;font-size:30px;z-index:2;margin:8px 0;animation:tokenBounce 2s ease-in-out infinite}
+        @keyframes tokenBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+
+        .g-title{font-size:clamp(32px,9vw,55px);font-weight:900;background:linear-gradient(135deg,#ffd700,#ff8c00,#ffd700);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 20px rgba(255,215,0,0.3));letter-spacing:4px;z-index:2}
+        .g-sub{font-size:clamp(10px,2.5vw,14px);color:#6a5a8a;letter-spacing:6px;text-transform:uppercase;z-index:2;margin-bottom:20px}
+
+        /* Player Count */
+        .player-select{display:flex;gap:10px;z-index:2;margin-bottom:18px}
+        .p-card{background:rgba(255,255,255,0.03);border:1.5px solid rgba(255,255,255,0.06);color:#8a7a9a;padding:12px 20px;border-radius:14px;font-size:14px;font-weight:700;cursor:pointer;text-align:center;transition:all .2s}
+        .p-card.active{background:rgba(255,215,0,0.1);border-color:rgba(255,215,0,0.3);color:#ffd700;box-shadow:0 0 15px rgba(255,215,0,0.12)}
+        .p-card:active{transform:scale(0.95)}
+        .p-icon{font-size:24px;display:block;margin-bottom:4px}
+
+        .sec-label{font-size:10px;color:#6a5a8a;letter-spacing:3px;text-transform:uppercase;z-index:2;margin-bottom:8px}
+
+        .btn-play{background:linear-gradient(135deg,#ffd700,#ff8c00);color:#1a0a2e;border:none;padding:16px 50px;border-radius:30px;font-size:18px;font-weight:800;cursor:pointer;min-width:230px;box-shadow:0 6px 30px rgba(255,215,0,0.25);z-index:2;letter-spacing:2px;margin:5px;transition:transform .15s}
+        .btn-play:active{transform:scale(0.95)}
+        .btn-sec{background:rgba(255,255,255,0.05);color:#8a7a9a;border:1px solid rgba(255,255,255,0.1);padding:12px 36px;border-radius:28px;font-size:14px;font-weight:600;cursor:pointer;z-index:2;margin:5px}
+        .btn-sec:active{transform:scale(0.95)}
+
+        /* GAME */
+        .game-container{position:relative;display:none;flex-direction:column;align-items:center;width:100%;height:100%}
+        .game-container.show{display:flex}
+
+        /* Top HUD */
+        .game-hud{width:100%;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;z-index:10}
+        .hud-player{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:10px;font-size:12px;font-weight:700;color:#fff;transition:all .3s}
+        .hud-player.current{box-shadow:0 0 15px rgba(255,215,0,0.4);transform:scale(1.05)}
+        .hud-player .hp-dot{width:10px;height:10px;border-radius:50%;border:1px solid rgba(255,255,255,0.3)}
+        .hud-player .hp-name{font-size:11px}
+        .hud-player .hp-home{font-size:10px;color:rgba(255,255,255,0.5)}
+
+        /* Board canvas */
+        .board-wrapper{position:relative;flex:1;display:flex;justify-content:center;align-items:center;width:100%}
+        #boardCanvas{border-radius:12px;box-shadow:0 0 40px rgba(0,0,0,0.4)}
+
+        /* Bottom controls */
+        .controls{width:100%;padding:10px 15px;display:flex;justify-content:center;align-items:center;gap:15px;z-index:10}
+
+        .dice-container{position:relative;width:80px;height:80px;display:flex;justify-content:center;align-items:center;cursor:pointer;z-index:10}
+        .dice-btn{width:70px;height:70px;background:linear-gradient(135deg,#fff,#f0f0f0);border-radius:14px;display:flex;justify-content:center;align-items:center;font-size:36px;box-shadow:0 4px 15px rgba(0,0,0,0.3);border:2px solid rgba(255,215,0,0.3);transition:transform .15s}
+        .dice-btn:active{transform:scale(0.9)}
+        .dice-btn.rolling{animation:diceShake .5s ease-in-out}
+        @keyframes diceShake{0%,100%{transform:rotate(0) scale(1)}25%{transform:rotate(-20deg) scale(1.1)}50%{transform:rotate(20deg) scale(1.1)}75%{transform:rotate(-10deg) scale(1.05)}}
+        .dice-btn.disabled{opacity:0.4;pointer-events:none}
+        .dice-label{position:absolute;bottom:-18px;font-size:10px;color:#ffd700;font-weight:700;letter-spacing:1px}
+
+        .turn-info{background:rgba(0,0,0,0.4);padding:6px 16px;border-radius:10px;color:#fff;font-size:13px;font-weight:600;text-align:center;max-width:180px}
+        .turn-info .ti-name{font-weight:800;font-size:14px}
+
+        /* Token selection highlight */
+        .select-hint{position:fixed;bottom:120px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.7);padding:8px 20px;border-radius:12px;color:#ffd700;font-size:13px;font-weight:700;z-index:100;display:none;text-align:center;animation:hintPulse 1s ease-in-out infinite}
+        .select-hint.show{display:block}
+        @keyframes hintPulse{0%,100%{opacity:.7}50%{opacity:1}}
+
+        /* Winner overlay */
+        .winner-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);backdrop-filter:blur(8px);z-index:500;display:none;justify-content:center;align-items:center;flex-direction:column}
+        .winner-overlay.show{display:flex}
+        .winner-icon{font-size:80px;animation:winBounce 1s ease infinite}
+        @keyframes winBounce{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.2) rotate(10deg)}}
+        .winner-title{font-size:36px;font-weight:900;color:#ffd700;text-shadow:0 0 30px rgba(255,215,0,0.5);margin:10px 0}
+        .winner-name{font-size:22px;color:#fff;margin-bottom:20px}
+
+        /* Confetti */
+        .confetti-container{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:490;overflow:hidden}
+        .confetti{position:absolute;width:10px;height:10px;animation:confettiFall linear forwards}
+        @keyframes confettiFall{0%{transform:translateY(-10vh) rotate(0);opacity:1}100%{transform:translateY(110vh) rotate(720deg);opacity:0}}
+
+        /* Turn announce */
+        .turn-announce{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:200;pointer-events:none;display:none;text-align:center}
+        .turn-announce.show{display:block}
+        .ta-text{font-size:clamp(20px,6vw,36px);font-weight:900;text-shadow:0 0 20px rgba(0,0,0,0.5);animation:taIn .8s ease forwards}
+        @keyframes taIn{0%{transform:scale(2);opacity:0}60%{transform:scale(.9);opacity:1}100%{transform:scale(1);opacity:0}}
+
+        /* Message log */
+        .msg-log{position:fixed;top:45px;left:8px;z-index:100;pointer-events:none;max-width:160px}
+        .msg-item{background:rgba(0,0,0,0.5);padding:3px 8px;border-radius:6px;font-size:10px;color:#ccc;margin-bottom:2px;animation:msgIn .3s ease}
+        @keyframes msgIn{0%{transform:translateX(-15px);opacity:0}100%{transform:translateX(0);opacity:1}}
+
+        /* How to play */
+        #howScreen{background:linear-gradient(180deg,#1a0a2e,#2d1b4e)}
+        .how-title{font-size:24px;color:#ffd700;font-weight:800;z-index:2;margin-bottom:15px}
+        .how-list{max-width:320px;z-index:2;padding:0 20px}
+        .how-item{display:flex;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.04)}
+        .how-icon{font-size:20px;width:32px;text-align:center;flex-shrink:0}
+        .how-text{font-size:12px;color:#8a7a9a;line-height:1.5}
+        .how-text b{color:#fff}
+    </style>
+</head>
+<body>
+
+<!-- ======== MENU ======== -->
+<div class="screen" id="menuScreen">
+    <div class="menu-bg">
+        <div class="m-glow m-g1"></div>
+        <div class="m-glow m-g2"></div>
+        <div class="m-glow m-g3"></div>
+    </div>
+    <div class="menu-dice">🎲</div>
+    <div class="menu-tokens">🔴🟢🟡🔵</div>
+    <div class="g-title">LUDO KING</div>
+    <div class="g-sub">Classic Board Game</div>
+
+    <div class="sec-label">PLAYERS</div>
+    <div class="player-select" id="playerSelect">
+        <div class="p-card active" data-p="2" onclick="setPlayers(2)"><span class="p-icon">👥</span>2 Players</div>
+        <div class="p-card" data-p="3" onclick="setPlayers(3)"><span class="p-icon">👥</span>3 Players</div>
+        <div class="p-card" data-p="4" onclick="setPlayers(4)"><span class="p-icon">👥</span>4 Players</div>
+    </div>
+
+    <div class="sec-label">MODE</div>
+    <div class="player-select" id="modeSelect">
+        <div class="p-card active" data-m="ai" onclick="setGameMode('ai')"><span class="p-icon">🤖</span>vs AI</div>
+        <div class="p-card" data-m="local" onclick="setGameMode('local')"><span class="p-icon">👫</span>Local</div>
+    </div>
+
+    <button class="btn-play" onclick="startGame()">🎲 START GAME</button>
+    <button class="btn-sec" onclick="showHow()">📖 Rules</button>
+</div>
+
+<!-- ======== HOW ======== -->
+<div class="screen hidden" id="howScreen">
+    <div class="how-title">📖 Ludo Rules</div>
+    <div class="how-list">
+        <div class="how-item"><div class="how-icon">🎲</div><div class="how-text"><b>Roll dice</b> to move your tokens</div></div>
+        <div class="how-item"><div class="how-icon">6️⃣</div><div class="how-text"><b>Roll 6</b> to bring token out of home</div></div>
+        <div class="how-item"><div class="how-icon">👆</div><div class="how-text"><b>Tap token</b> to select which to move</div></div>
+        <div class="how-item"><div class="how-icon">💀</div><div class="how-text"><b>Land on enemy</b> to send them home</div></div>
+        <div class="how-item"><div class="how-icon">⭐</div><div class="how-text"><b>Star tiles</b> are safe zones</div></div>
+        <div class="how-item"><div class="how-icon">🔄</div><div class="how-text"><b>Roll 6</b> = bonus turn!</div></div>
+        <div class="how-item"><div class="how-icon">🏠</div><div class="how-text"><b>Reach home center</b> with all 4 tokens to win</div></div>
+        <div class="how-item"><div class="how-icon">🏆</div><div class="how-text"><b>First player</b> to finish all tokens wins!</div></div>
+    </div>
+    <button class="btn-play" onclick="hideHow()" style="margin-top:18px">⬅️ BACK</button>
+</div>
+
+<!-- ======== GAME ======== -->
+<div class="game-container" id="gameContainer">
+    <div class="game-hud" id="gameHud"></div>
+    <div class="board-wrapper">
+        <canvas id="boardCanvas"></canvas>
+    </div>
+    <div class="controls">
+        <div class="turn-info" id="turnInfo">
+            <div class="ti-name" id="turnName">Red's Turn</div>
+            <div id="turnMsg" style="font-size:11px;color:#aaa;margin-top:2px">Tap dice to roll</div>
+        </div>
+        <div class="dice-container" onclick="rollDice()">
+            <div class="dice-btn" id="diceBtn">🎲</div>
+            <div class="dice-label">ROLL</div>
+        </div>
+    </div>
+</div>
+
+<div class="select-hint" id="selectHint">👆 Tap a token to move</div>
+<div class="turn-announce" id="turnAnnounce"><div class="ta-text" id="taText"></div></div>
+<div class="msg-log" id="msgLog"></div>
+
+<!-- ======== WINNER ======== -->
+<div class="winner-overlay" id="winnerOverlay">
+    <div class="winner-icon">🏆</div>
+    <div class="winner-title">WINNER!</div>
+    <div class="winner-name" id="winnerName">Red Wins!</div>
+    <div class="confetti-container" id="confettiContainer"></div>
+    <button class="btn-play" onclick="startGame()">🔄 PLAY AGAIN</button>
+    <button class="btn-sec" onclick="goMenu()">🏠 MENU</button>
+</div>
+
+<script>
+// ================================================================
+// CONFIG
+// ================================================================
+const COLORS = [
+    { name:'Red',    main:'#e53935', light:'#ff6f60', dark:'#ab000d', home:'#ffcdd2', token:'🔴', bg:'rgba(229,57,53,0.15)' },
+    { name:'Green',  main:'#43a047', light:'#76d275', dark:'#00701a', home:'#c8e6c9', token:'🟢', bg:'rgba(67,160,71,0.15)' },
+    { name:'Yellow', main:'#fdd835', light:'#ffff6b', dark:'#c6a700', home:'#fff9c4', token:'🟡', bg:'rgba(253,216,53,0.15)' },
+    { name:'Blue',   main:'#1e88e5', light:'#6ab7ff', dark:'#005cb2', home:'#bbdefb', token:'🔵', bg:'rgba(30,136,229,0.15)' },
+];
+
+// Board path positions (52 main cells + 6 home-stretch per player)
+// Each cell is defined by its canvas coordinate
+// We'll calculate positions dynamically based on board size
+
+const STAR_POSITIONS = [0, 8, 13, 21, 26, 34, 39, 47]; // Safe star positions on main track
+const ENTRY_POSITIONS = [0, 13, 26, 39]; // Where each color enters the main track
+const HOME_ENTRY = [50, 11, 24, 37]; // Where each color starts home stretch (position before entering)
+
+// ================================================================
+// STATE
+// ================================================================
+let numPlayers = 2;
+let gameMode = 'ai'; // 'ai' or 'local'
+let currentPlayer = 0;
+let diceValue = 0;
+let diceRolled = false;
+let waitingForMove = false;
+let gameActive = false;
+let canRollAgain = false;
+let consecutiveSixes = 0;
+
+let boardSize, cellSize, canvas, ctx;
+let players = [];
+let messages = [];
+let selectedToken = -1;
+let movableTokens = [];
+let animating = false;
+
+// Token structure: { pos: -1 (home), 0-51 (track), 52-57 (home stretch), 58 (finished) }
+// Each player has 4 tokens
+
+// ================================================================
+// MENU
+// ================================================================
+function setPlayers(n) {
+    numPlayers = n;
+    document.querySelectorAll('#playerSelect .p-card').forEach(c =>
+        c.classList.toggle('active', +c.dataset.p === n));
+}
+
+function setGameMode(m) {
+    gameMode = m;
+    document.querySelectorAll('#modeSelect .p-card').forEach(c =>
+        c.classList.toggle('active', c.dataset.m === m));
+}
+
+function showHow() { document.getElementById('menuScreen').classList.add('hidden'); document.getElementById('howScreen').classList.remove('hidden'); }
+function hideHow() { document.getElementById('howScreen').classList.add('hidden'); document.getElementById('menuScreen').classList.remove('hidden'); }
+function goMenu() {
+    gameActive = false;
+    document.getElementById('winnerOverlay').classList.remove('show');
+    document.getElementById('gameContainer').classList.remove('show');
+    document.getElementById('menuScreen').classList.remove('hidden');
+}
+
+// ================================================================
+// START GAME
+// ================================================================
+function startGame() {
+    document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+    document.getElementById('winnerOverlay').classList.remove('show');
+    document.getElementById('gameContainer').classList.add('show');
+
+    canvas = document.getElementById('boardCanvas');
+    ctx = canvas.getContext('2d');
+
+    // Calculate board size to fit screen
+    const maxW = Math.min(window.innerWidth - 20, 500);
+    const maxH = window.innerHeight - 160;
+    boardSize = Math.min(maxW, maxH);
+    canvas.width = boardSize;
+    canvas.height = boardSize;
+    cellSize = boardSize / 15;
+
+    // Init players
+    players = [];
+    const activeColors = numPlayers === 2 ? [0, 2] : numPlayers === 3 ? [0, 1, 2] : [0, 1, 2, 3];
+
+    for (let i = 0; i < 4; i++) {
+        if (activeColors.includes(i)) {
+            players.push({
+                color: i,
+                tokens: [-1, -1, -1, -1], // all in home
+                finished: 0,
+                isAI: gameMode === 'ai' && i > 0,
+                name: COLORS[i].name,
+            });
+        }
+    }
+
+    currentPlayer = 0;
+    diceValue = 0;
+    diceRolled = false;
+    waitingForMove = false;
+    gameActive = true;
+    canRollAgain = false;
+    consecutiveSixes = 0;
+    messages = [];
+    selectedToken = -1;
+    movableTokens = [];
+    animating = false;
+
+    setupBoardInteraction();
+    updateHUD();
+    updateTurnInfo();
+    drawBoard();
+
+    addMessage(`${players[currentPlayer].name}'s turn`);
+
+    // If first player is AI
+    if (players[currentPlayer].isAI) {
+        setTimeout(() => aiTurn(), 800);
+    }
+}
+
+// ================================================================
+// BOARD COORDINATE SYSTEM
+// ================================================================
+// The Ludo board is 15x15 grid
+// We map track positions to grid cells
+
+function getTrackCell(pos) {
+    // pos 0-51: main track
+    // Returns {row, col} on 15x15 grid
+    const trackMap = [
+        // Bottom section (Red start area) - positions 0-12
+        {r:6,c:1},{r:6,c:2},{r:6,c:3},{r:6,c:4},{r:6,c:5}, // 0-4: bottom-left going right
+        {r:5,c:6},{r:4,c:6},{r:3,c:6},{r:2,c:6},{r:1,c:6},{r:0,c:6}, // 5-10: going up
+        {r:0,c:7},{r:0,c:8}, // 11-12: top edge
+        // Right section (Green start area) - positions 13-25
+        {r:1,c:8},{r:2,c:8},{r:3,c:8},{r:4,c:8},{r:5,c:8}, // 13-17
+        {r:6,c:9},{r:6,c:10},{r:6,c:11},{r:6,c:12},{r:6,c:13},{r:6,c:14}, // 18-23
+        {r:7,c:14},{r:8,c:14}, // 24-25
+        // Top section (Yellow start area) - positions 26-38
+        {r:8,c:13},{r:8,c:12},{r:8,c:11},{r:8,c:10},{r:8,c:9}, // 26-30
+        {r:9,c:8},{r:10,c:8},{r:11,c:8},{r:12,c:8},{r:13,c:8},{r:14,c:8}, // 31-36
+        {r:14,c:7},{r:14,c:6}, // 37-38
+        // Left section (Blue start area) - positions 39-51
+        {r:13,c:6},{r:12,c:6},{r:11,c:6},{r:10,c:6},{r:9,c:6}, // 39-43
+        {r:8,c:5},{r:8,c:4},{r:8,c:3},{r:8,c:2},{r:8,c:1},{r:8,c:0}, // 44-49
+        {r:7,c:0},{r:6,c:0}, // 50-51
+    ];
+    if (pos >= 0 && pos < 52) return trackMap[pos];
+    return null;
+}
+
+function getHomeStretchCell(playerIdx, pos) {
+    // pos 0-5: home stretch cells for each player
+    // pos 5 = center (finished)
+    const stretches = [
+        // Red: bottom row going up through center
+        [{r:7,c:1},{r:7,c:2},{r:7,c:3},{r:7,c:4},{r:7,c:5},{r:7,c:6}],
+        // Green: right col going left through center
+        [{r:1,c:7},{r:2,c:7},{r:3,c:7},{r:4,c:7},{r:5,c:7},{r:6,c:7}],
+        // Yellow: top row going down through center
+        [{r:7,c:13},{r:7,c:12},{r:7,c:11},{r:7,c:10},{r:7,c:9},{r:7,c:8}],
+        // Blue: left col going right through center
+        [{r:13,c:7},{r:12,c:7},{r:11,c:7},{r:10,c:7},{r:9,c:7},{r:8,c:7}],
+    ];
+    return stretches[playerIdx][pos];
+}
+
+function getHomeBasePositions(playerIdx) {
+    // 4 token positions in home base
+    const bases = [
+        // Red: top-left
+        [{r:1.5,c:1.5},{r:1.5,c:4},{r:4,c:1.5},{r:4,c:4}],
+        // Green: top-right
+        [{r:1.5,c:10.5},{r:1.5,c:13},{r:4,c:10.5},{r:4,c:13}],
+        // Yellow: bottom-right
+        [{r:10.5,c:10.5},{r:10.5,c:13},{r:13,c:10.5},{r:13,c:13}],
+        // Blue: bottom-left
+        [{r:10.5,c:1.5},{r:10.5,c:4},{r:13,c:1.5},{r:13,c:4}],
+    ];
+    return bases[playerIdx];
+}
+
+function getTokenScreenPos(player, tokenIdx) {
+    const p = players[player];
+    const tPos = p.tokens[tokenIdx];
+    const colorIdx = p.color;
+
+    if (tPos === -1) {
+        // In home base
+        const homePos = getHomeBasePositions(colorIdx);
+        const hp = homePos[tokenIdx];
+        return { x: hp.c * cellSize + cellSize / 2, y: hp.r * cellSize + cellSize / 2 };
+    } else if (tPos === 58) {
+        // Finished - center
+        return { x: 7.5 * cellSize, y: 7.5 * cellSize };
+    } else if (tPos >= 52) {
+        // Home stretch
+        const hsPos = tPos - 52;
+        const cell = getHomeStretchCell(colorIdx, hsPos);
+        return { x: cell.c * cellSize + cellSize / 2, y: cell.r * cellSize + cellSize / 2 };
+    } else {
+        // Main track - adjust for player's perspective
+        const actualPos = (tPos + ENTRY_POSITIONS[colorIdx]) % 52;
+        const cell = getTrackCell(actualPos);
+        return { x: cell.c * cellSize + cellSize / 2, y: cell.r * cellSize + cellSize / 2 };
+    }
+}
+
+function getAbsoluteTrackPos(playerColor, relativePos) {
+    return (relativePos + ENTRY_POSITIONS[playerColor]) % 52;
+}
+
+// ================================================================
+// DRAW BOARD
+// ================================================================
+function drawBoard() {
+    const cs = cellSize;
+    ctx.clearRect(0, 0, boardSize, boardSize);
+
+    // Board background
+    ctx.fillStyle = '#f5f0e1';
+    ctx.fillRect(0, 0, boardSize, boardSize);
+
+    // Draw grid cells
+    drawTrackCells();
+    drawHomeBases();
+    drawHomeStretches();
+    drawCenter();
+    drawStars();
+    drawTokens();
+    drawMovableHighlights();
+}
+
+function drawTrackCells() {
+    const cs = cellSize;
+    ctx.strokeStyle = 'rgba(0,0,0,0.15)';
+    ctx.lineWidth = 0.5;
+
+    for (let i = 0; i < 52; i++) {
+        const cell = getTrackCell(i);
+        const x = cell.c * cs;
+        const y = cell.r * cs;
+
+        // Check if this is a colored entry point
+        let fillColor = '#fff';
+        if (i === 0) fillColor = COLORS[0].light;      // Red entry
+        else if (i === 13) fillColor = COLORS[1].light; // Green entry
+        else if (i === 26) fillColor = COLORS[2].light; // Yellow entry
+        else if (i === 39) fillColor = COLORS[3].light; // Blue entry
+
+        ctx.fillStyle = fillColor;
+        ctx.fillRect(x + 0.5, y + 0.5, cs - 1, cs - 1);
+        ctx.strokeRect(x + 0.5, y + 0.5, cs - 1, cs - 1);
+    }
+}
+
+function drawHomeBases() {
+    const cs = cellSize;
+    const bases = [
+        { r: 0, c: 0, color: 0 },     // Red top-left
+        { r: 0, c: 9, color: 1 },     // Green top-right
+        { r: 9, c: 9, color: 2 },     // Yellow bottom-right
+        { r: 9, c: 0, color: 3 },     // Blue bottom-left
+    ];
+
+    bases.forEach(base => {
+        // Only draw if player exists
+        const playerExists = players.some(p => p.color === base.color);
+        const col = COLORS[base.color];
+
+        // Background
+        ctx.fillStyle = playerExists ? col.home : '#e8e0d0';
+        ctx.fillRect(base.c * cs, base.r * cs, 6 * cs, 6 * cs);
+
+        // Border
+        ctx.strokeStyle = playerExists ? col.main : '#ccc';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(base.c * cs + 1, base.r * cs + 1, 6 * cs - 2, 6 * cs - 2);
+
+        if (playerExists) {
+            // Inner circle area for tokens
+            ctx.fillStyle = '#fff';
+            ctx.strokeStyle = col.main;
+            ctx.lineWidth = 2;
+            const cx = (base.c + 3) * cs;
+            const cy = (base.r + 3) * cs;
+            ctx.beginPath();
+            ctx.roundRect(base.c * cs + cs, base.r * cs + cs, 4 * cs, 4 * cs, cs * 0.5);
+            ctx.fill();
+            ctx.stroke();
+
+            // Home base token spots
+            const homePositions = getHomeBasePositions(base.color);
+            homePositions.forEach(hp => {
+                ctx.fillStyle = col.light + '66';
+                ctx.beginPath();
+                ctx.arc(hp.c * cs + cs/2, hp.r * cs + cs/2, cs * 0.35, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = col.main + '44';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            });
+        }
+    });
+}
+
+function drawHomeStretches() {
+    const cs = cellSize;
+
+    for (let p = 0; p < 4; p++) {
+        const playerExists = players.some(pl => pl.color === p);
+        if (!playerExists) continue;
+
+        const col = COLORS[p];
+        for (let i = 0; i < 6; i++) {
+            const cell = getHomeStretchCell(p, i);
+            const x = cell.c * cs;
+            const y = cell.r * cs;
+
+            ctx.fillStyle = i === 5 ? col.main : col.light;
+            ctx.fillRect(x + 0.5, y + 0.5, cs - 1, cs - 1);
+            ctx.strokeStyle = col.dark + '44';
+            ctx.lineWidth = 0.5;
+            ctx.strokeRect(x + 0.5, y + 0.5, cs - 1, cs - 1);
+
+            // Arrow towards center
+            if (i < 5) {
+                ctx.fillStyle = col.main + '44';
+                ctx.font = `${cs * 0.4}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('▶', x + cs / 2, y + cs / 2);
+            }
+        }
+    }
+}
+
+function drawCenter() {
+    const cs = cellSize;
+    const cx = 6 * cs;
+    const cy = 6 * cs;
+    const size = 3 * cs;
+
+    // Colored triangles
+    const triangleColors = [COLORS[0].main, COLORS[1].main, COLORS[2].main, COLORS[3].main];
+
+    ctx.save();
+    ctx.translate(cx + size / 2, cy + size / 2);
+
+    for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = triangleColors[i];
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-size / 2, -size / 2);
+        ctx.lineTo(size / 2, -size / 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.rotate(Math.PI / 2);
+    }
+
+    // Center circle
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(0, 0, cs * 0.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ddd';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Home text
+    ctx.fillStyle = '#888';
+    ctx.font = `bold ${cs * 0.35}px Arial`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('HOME', 0, 0);
+
+    ctx.restore();
+}
+
+function drawStars() {
+    const cs = cellSize;
+    ctx.fillStyle = '#ffd700';
+    ctx.font = `${cs * 0.45}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    STAR_POSITIONS.forEach(pos => {
+        const cell = getTrackCell(pos);
+        ctx.fillText('⭐', cell.c * cs + cs / 2, cell.r * cs + cs / 2);
+    });
+}
+
+function drawTokens() {
+    const cs = cellSize;
+
+    players.forEach((player, playerIdx) => {
+        const col = COLORS[player.color];
+
+        player.tokens.forEach((tPos, tIdx) => {
+            if (tPos === 58) return; // Finished, don't draw
+
+            const pos = getTokenScreenPos(playerIdx, tIdx);
+            const x = pos.x;
+            const y = pos.y;
+            const radius = cs * 0.35;
+
+            // Offset if multiple tokens on same cell
+            const offset = getTokenOffset(playerIdx, tIdx);
+
+            const dx = x + offset.x;
+            const dy = y + offset.y;
+
+            // Shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.2)';
+            ctx.beginPath();
+            ctx.arc(dx + 1, dy + 2, radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Token body
+            const grad = ctx.createRadialGradient(dx - 2, dy - 2, 1, dx, dy, radius);
+            grad.addColorStop(0, col.light);
+            grad.addColorStop(0.7, col.main);
+            grad.addColorStop(1, col.dark);
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(dx, dy, radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Border
+            ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Highlight
+            ctx.fillStyle = 'rgba(255,255,255,0.25)';
+            ctx.beginPath();
+            ctx.arc(dx - radius * 0.2, dy - radius * 0.25, radius * 0.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Token number
+            ctx.fillStyle = '#fff';
+            ctx.font = `bold ${radius * 0.9}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(tIdx + 1, dx, dy + 1);
+        });
+    });
+}
+
+function getTokenOffset(playerIdx, tokenIdx) {
+    // If multiple tokens on same position, offset them slightly
+    const player = players[playerIdx];
+    const pos = player.tokens[tokenIdx];
+    let sameCount = 0;
+    let myIndex = 0;
+
+    // Count same position tokens (from same player)
+    player.tokens.forEach((t, i) => {
+        if (t === pos && i < tokenIdx) myIndex++;
+        if (t === pos) sameCount++;
+    });
+
+    if (sameCount <= 1) return { x: 0, y: 0 };
+
+    const offsets = [
+        { x: -5, y: -5 }, { x: 5, y: -5 },
+        { x: -5, y: 5 }, { x: 5, y: 5 }
+    ];
+    return offsets[myIndex] || { x: 0, y: 0 };
+}
+
+function drawMovableHighlights() {
+    if (!waitingForMove || animating) return;
+
+    const cs = cellSize;
+    const col = COLORS[players[currentPlayer].color];
+
+    movableTokens.forEach(tIdx => {
+        const pos = getTokenScreenPos(currentPlayer, tIdx);
+        const offset = getTokenOffset(currentPlayer, tIdx);
+        const x = pos.x + offset.x;
+        const y = pos.y + offset.y;
+        const radius = cs * 0.42;
+
+        // Pulsing glow
+        const pulse = 0.6 + Math.sin(Date.now() * 0.005) * 0.3;
+
+        ctx.strokeStyle = `rgba(255, 215, 0, ${pulse})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Arrow indicator
+        ctx.fillStyle = `rgba(255, 215, 0, ${pulse})`;
+        ctx.font = `${cs * 0.3}px serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('👆', x, y - radius - 5);
+    });
+}
+
+// ================================================================
+// BOARD INTERACTION (TAP TO SELECT TOKEN)
+// ================================================================
+function setupBoardInteraction() {
+    canvas.onclick = null;
+    canvas.ontouchstart = null;
+
+    const handleTap = (clientX, clientY) => {
+        if (!waitingForMove || animating) return;
+        if (players[currentPlayer].isAI) return;
+
+        const rect = canvas.getBoundingClientRect();
+        const tapX = (clientX - rect.left) * (canvas.width / rect.width);
+        const tapY = (clientY - rect.top) * (canvas.height / rect.height);
+
+        // Check which movable token was tapped
+        for (let tIdx of movableTokens) {
+            const pos = getTokenScreenPos(currentPlayer, tIdx);
+            const offset = getTokenOffset(currentPlayer, tIdx);
+            const x = pos.x + offset.x;
+            const y = pos.y + offset.y;
+            const dist = Math.hypot(tapX - x, tapY - y);
+
+            if (dist < cellSize * 0.5) {
+                moveToken(currentPlayer, tIdx, diceValue);
+                return;
+            }
+        }
+    };
+
+    canvas.addEventListener('click', e => {
+        handleTap(e.clientX, e.clientY);
+    });
+
+    canvas.addEventListener('touchstart', e => {
+        e.preventDefault();
+        const t = e.touches[0];
+        handleTap(t.clientX, t.clientY);
+    }, { passive: false });
+}
+
+// ================================================================
+// DICE
+// ================================================================
+function rollDice() {
+    if (!gameActive || animating || diceRolled) return;
+    if (players[currentPlayer].isAI) return;
+
+    performDiceRoll();
+}
+
+function performDiceRoll() {
+    diceRolled = true;
+    const diceBtn = document.getElementById('diceBtn');
+    diceBtn.classList.add('rolling');
+    diceBtn.classList.add('disabled');
+
+    // Animate dice
+    let rollCount = 0;
+    const rollInterval = setInterval(() => {
+        const faces = ['⚀','⚁','⚂','⚃','⚄','⚅'];
+        diceBtn.textContent = faces[Math.floor(Math.random() * 6)];
+        rollCount++;
+        if (rollCount >= 10) {
+            clearInterval(rollInterval);
+            diceBtn.classList.remove('rolling');
+
+            // Final value
+            diceValue = Math.floor(Math.random() * 6) + 1;
+            const faces2 = ['⚀','⚁','⚂','⚃','⚄','⚅'];
+            diceBtn.textContent = faces2[diceValue - 1];
+
+            if (navigator.vibrate) navigator.vibrate(20);
+            addMessage(`${players[currentPlayer].name} rolled ${diceValue}`);
+
+            if (diceValue === 6) {
+                consecutiveSixes++;
+                if (consecutiveSixes >= 3) {
+                    addMessage(`${players[currentPlayer].name} - 3 sixes! Turn lost`);
+                    consecutiveSixes = 0;
+                    nextTurn();
+                    return;
+                }
+            } else {
+                consecutiveSixes = 0;
+            }
+
+            processRoll();
+        }
+    }, 60);
+}
+
+function processRoll() {
+    const player = players[currentPlayer];
+    movableTokens = getMovableTokens(currentPlayer, diceValue);
+
+    if (movableTokens.length === 0) {
+        addMessage(`${player.name} - No moves available`);
+        setTimeout(() => nextTurn(), 800);
+        return;
+    }
+
+    if (movableTokens.length === 1) {
+        // Auto-move if only one option
+        setTimeout(() => moveToken(currentPlayer, movableTokens[0], diceValue), 400);
+        return;
+    }
+
+    // Player selects token
+    waitingForMove = true;
+    document.getElementById('selectHint').classList.add('show');
+    document.getElementById('turnMsg').textContent = 'Tap a token to move';
+    drawBoard(); // Show highlights
+    startHighlightAnimation();
+}
+
+function getMovableTokens(playerIdx, dice) {
+    const player = players[playerIdx];
+    const movable = [];
+
+    player.tokens.forEach((pos, tIdx) => {
+        if (pos === 58) return; // Already finished
+
+        if (pos === -1) {
+            // In home - need 6 to come out
+            if (dice === 6) movable.push(tIdx);
+        } else if (pos >= 52) {
+            // In home stretch
+            const hsPos = pos - 52;
+            const newHs = hsPos + dice;
+            if (newHs <= 5) movable.push(tIdx); // Can only enter with exact roll
+            // Exact roll to finish (pos 57 = home stretch 5 = center)
+        } else {
+            // On track
+            const newPos = pos + dice;
+            if (newPos <= 51) {
+                movable.push(tIdx);
+            } else {
+                // Check if entering home stretch
+                const homeEntryRel = HOME_ENTRY[player.color] - ENTRY_POSITIONS[player.color];
+                const adjustedHome = homeEntryRel < 0 ? homeEntryRel + 52 : homeEntryRel;
+
+                // If about to pass or at home entry
+                if (pos <= adjustedHome && pos + dice > adjustedHome) {
+                    const overshoot = pos + dice - adjustedHome - 1;
+                    if (overshoot <= 5) movable.push(tIdx);
+                } else if (newPos < 52) {
+                    movable.push(tIdx);
+                }
+            }
+        }
+    });
+
+    return movable;
+}
+
+// ================================================================
+// MOVE TOKEN
+// ================================================================
+function moveToken(playerIdx, tokenIdx, dice) {
+    waitingForMove = false;
+    animating = true;
+    document.getElementById('selectHint').classList.remove('show');
+    stopHighlightAnimation();
+
+    const player = players[playerIdx];
+    const pos = player.tokens[tokenIdx];
+    const col = COLORS[player.color];
+
+    let newPos;
+    let killed = false;
+
+    if (pos === -1) {
+        // Coming out of home
+        newPos = 0;
+        addMessage(`${player.name} token ${tokenIdx + 1} enters!`);
+    } else if (pos >= 52) {
+        // Moving in home stretch
+        newPos = pos + dice;
+        if (newPos > 57) newPos = 57; // Capped
+    } else {
+        // Moving on track
+        newPos = pos + dice;
+
+        // Check home stretch entry
+        const homeEntryRel = HOME_ENTRY[player.color] - ENTRY_POSITIONS[player.color];
+        const adjustedHome = homeEntryRel < 0 ? homeEntryRel + 52 : homeEntryRel;
+
+        if (pos < adjustedHome && newPos >= adjustedHome && newPos < adjustedHome + 7) {
+            // Entering home stretch
+            const overshoot = newPos - adjustedHome - 1;
+            newPos = 52 + overshoot;
+            addMessage(`${player.name} token enters home stretch!`);
+        } else if (newPos >= 52) {
+            newPos = newPos % 52;
+        }
+    }
+
+    // Check for kills (only on main track)
+    if (newPos >= 0 && newPos < 52) {
+        const absPos = getAbsoluteTrackPos(player.color, newPos);
+        const isSafe = STAR_POSITIONS.includes(absPos) || ENTRY_POSITIONS.includes(absPos);
+
+        if (!isSafe) {
+            players.forEach((otherPlayer, opIdx) => {
+                if (opIdx === playerIdx) return;
+                otherPlayer.tokens.forEach((otherPos, otIdx) => {
+                    if (otherPos >= 0 && otherPos < 52) {
+                        const otherAbs = getAbsoluteTrackPos(otherPlayer.color, otherPos);
+                        if (otherAbs === absPos) {
+                            // Kill!
+                            otherPlayer.tokens[otIdx] = -1;
+                            killed = true;
+                            addMessage(`💀 ${player.name} captured ${otherPlayer.name}'s token!`);
+                            if (navigator.vibrate) navigator.vibrate([30, 20, 50]);
+                        }
+                    }
+                });
+            });
+        }
+    }
+
+    // Update position
+    player.tokens[tokenIdx] = newPos;
+
+    // Check if token reached home
+    if (newPos === 57) {
+        player.tokens[tokenIdx] = 58; // Finished
+        player.finished++;
+        addMessage(`🏠 ${player.name} token ${tokenIdx + 1} reached home!`);
+
+        // Check win
+        if (player.finished >= 4) {
+            setTimeout(() => showWinner(playerIdx), 500);
+            return;
+        }
+    }
+
+    drawBoard();
+    animating = false;
+
+    // Bonus turn for 6, kill, or reaching home
+    if (diceValue === 6 || killed || newPos === 58) {
+        canRollAgain = true;
+        addMessage(`${player.name} gets another turn!`);
+        setTimeout(() => {
+            diceRolled = false;
+            canRollAgain = false;
+            document.getElementById('diceBtn').classList.remove('disabled');
+            document.getElementById('turnMsg').textContent = 'Roll again! 🎲';
+
+            if (player.isAI) setTimeout(() => aiTurn(), 600);
+        }, 500);
+    } else {
+        setTimeout(() => nextTurn(), 500);
+    }
+}
+
+// ================================================================
+// TURNS
+// ================================================================
+function nextTurn() {
+    currentPlayer = (currentPlayer + 1) % players.length;
+    diceRolled = false;
+    diceValue = 0;
+    waitingForMove = false;
+    consecutiveSixes = 0;
+    movableTokens = [];
+
+    document.getElementById('diceBtn').classList.remove('disabled');
+    document.getElementById('diceBtn').textContent = '🎲';
+    updateTurnInfo();
+    updateHUD();
+    drawBoard();
+
+    showTurnAnnounce(players[currentPlayer].name);
+
+    if (players[currentPlayer].isAI) {
+        setTimeout(() => aiTurn(), 1000);
+    }
+}
+
+function updateTurnInfo() {
+    const player = players[currentPlayer];
+    const col = COLORS[player.color];
+    document.getElementById('turnName').textContent = `${col.token} ${player.name}'s Turn`;
+    document.getElementById('turnName').style.color = col.main;
+    document.getElementById('turnMsg').textContent = player.isAI ? '🤖 AI thinking...' : 'Tap dice to roll';
+}
+
+function updateHUD() {
+    const hud = document.getElementById('gameHud');
+    hud.innerHTML = players.map((p, i) => {
+        const col = COLORS[p.color];
+        const isCurrent = i === currentPlayer;
+        return `<div class="hud-player ${isCurrent ? 'current' : ''}" style="background:${col.bg};border:1.5px solid ${isCurrent ? col.main : 'transparent'}">
+            <div class="hp-dot" style="background:${col.main}"></div>
+            <div>
+                <div class="hp-name" style="color:${col.main}">${p.name}${p.isAI ? '🤖' : ''}</div>
+                <div class="hp-home">🏠 ${p.finished}/4</div>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function showTurnAnnounce(name) {
+    const el = document.getElementById('turnAnnounce');
+    const txt = document.getElementById('taText');
+    const col = COLORS[players[currentPlayer].color];
+    txt.textContent = `${col.token} ${name}'s Turn`;
+    txt.style.color = col.main;
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 1000);
+}
+
+// ================================================================
+// AI
+// ================================================================
+function aiTurn() {
+    if (!gameActive || !players[currentPlayer].isAI) return;
+
+    // Roll dice
+    performDiceRoll();
+
+    // After dice animation, processRoll will be called
+    // processRoll will auto-move or select best token
+
+    // Override processRoll's waitingForMove for AI
+    const originalProcess = processRoll;
+    // AI token selection happens in moveToken call via processRoll
+    // If multiple options, AI picks the best one
+}
+
+// Override: when AI has multiple movable tokens, auto-select
+const origProcessRoll = processRoll;
+processRoll = function() {
+    const player = players[currentPlayer];
+    movableTokens = getMovableTokens(currentPlayer, diceValue);
+
+    if (movableTokens.length === 0) {
+        addMessage(`${player.name} - No moves`);
+        setTimeout(() => nextTurn(), 800);
+        return;
+    }
+
+    if (player.isAI) {
+        // AI picks best token
+        const bestToken = aiPickToken(currentPlayer, movableTokens, diceValue);
+        setTimeout(() => moveToken(currentPlayer, bestToken, diceValue), 500);
+        return;
+    }
+
+    if (movableTokens.length === 1) {
+        setTimeout(() => moveToken(currentPlayer, movableTokens[0], diceValue), 400);
+        return;
+    }
+
+    waitingForMove = true;
+    document.getElementById('selectHint').classList.add('show');
+    document.getElementById('turnMsg').textContent = 'Tap a token to move';
+    drawBoard();
+    startHighlightAnimation();
+};
+
+function aiPickToken(playerIdx, movable, dice) {
+    const player = players[playerIdx];
+
+    // Priority:
+    // 1. Kill enemy token
+    // 2. Move token to home
+    // 3. Move furthest token
+    // 4. Bring new token out (if 6)
+    // 5. Move random
+
+    let bestToken = movable[0];
+    let bestScore = -100;
+
+    for (let tIdx of movable) {
+        let score = 0;
+        const pos = player.tokens[tIdx];
+
+        if (pos === -1 && dice === 6) {
+            score = 10; // Bring out
+        } else if (pos >= 52) {
+            const newHs = (pos - 52) + dice;
+            if (newHs === 5) score = 50; // Reach home!
+            else score = 20 + newHs; // Progress in home stretch
+        } else if (pos >= 0) {
+            const newPos = pos + dice;
+
+            // Check kill possibility
+            const absNew = getAbsoluteTrackPos(player.color, newPos < 52 ? newPos : newPos % 52);
+            players.forEach((op, opIdx) => {
+                if (opIdx === playerIdx) return;
+                op.tokens.forEach(oPos => {
+                    if (oPos >= 0 && oPos < 52) {
+                        if (getAbsoluteTrackPos(op.color, oPos) === absNew) {
+                            score = 40; // Kill!
+                        }
+                    }
+                });
+            });
+
+            // Progress towards home
+            score += pos * 0.5;
+
+            // Check if entering home stretch
+            const homeEntryRel = HOME_ENTRY[player.color] - ENTRY_POSITIONS[player.color];
+            const adjustedHome = homeEntryRel < 0 ? homeEntryRel + 52 : homeEntryRel;
+            if (pos < adjustedHome && newPos >= adjustedHome) {
+                score = 35;
+            }
+
+            // Move to safe spot
+            if (STAR_POSITIONS.includes(absNew)) score += 5;
+
+            // Avoid staying in dangerous position
+            const absPos = getAbsoluteTrackPos(player.color, pos);
+            let inDanger = false;
+            players.forEach((op, opIdx) => {
+                if (opIdx === playerIdx) return;
+                op.tokens.forEach(oPos => {
+                    if (oPos >= 0 && oPos < 52) {
+                        const opAbs = getAbsoluteTrackPos(op.color, oPos);
+                        const diff = (absPos - opAbs + 52) % 52;
+                        if (diff <= 6 && diff > 0) inDanger = true;
+                    }
+                });
+            });
+            if (inDanger) score += 8;
+        }
+
+        if (score > bestScore) {
+            bestScore = score;
+            bestToken = tIdx;
+        }
+    }
+
+    return bestToken;
+}
+
+// ================================================================
+// HIGHLIGHT ANIMATION
+// ================================================================
+let highlightAnimId = null;
+
+function startHighlightAnimation() {
+    function animate() {
+        if (!waitingForMove) return;
+        drawBoard();
+        highlightAnimId = requestAnimationFrame(animate);
+    }
+    animate();
+}
+
+function stopHighlightAnimation() {
+    if (highlightAnimId) cancelAnimationFrame(highlightAnimId);
+}
+
+// ================================================================
+// MESSAGES
+// ================================================================
+function addMessage(text) {
+    messages.unshift({ text, time: 4 });
+    if (messages.length > 4) messages.pop();
+    renderMessages();
+
+    // Auto-clear
+    setTimeout(() => {
+        messages = messages.filter(m => m.time > 0);
+        renderMessages();
+    }, 4000);
+}
+
+function renderMessages() {
+    document.getElementById('msgLog').innerHTML =
+        messages.map(m => `<div class="msg-item">${m.text}</div>`).join('');
+}
+
+// ================================================================
+// WINNER
+// ================================================================
+function showWinner(playerIdx) {
+    gameActive = false;
+    const player = players[playerIdx];
+    const col = COLORS[player.color];
+
+    document.getElementById('winnerName').textContent = `${col.token} ${player.name} Wins!`;
+    document.getElementById('winnerName').style.color = col.main;
+    document.getElementById('winnerOverlay').classList.add('show');
+
+    // Confetti
+    createConfetti(col.main);
+    if (navigator.vibrate) navigator.vibrate([50, 30, 50, 30, 100]);
+}
+
+function createConfetti(color) {
+    const container = document.getElementById('confettiContainer');
+    container.innerHTML = '';
+    const colors = ['#ff4444', '#ffd700', '#44ff44', '#4444ff', '#ff44ff', '#44ffff', color];
+
+    for (let i = 0; i < 60; i++) {
+        const c = document.createElement('div');
+        c.className = 'confetti';
+        c.style.left = Math.random() * 100 + '%';
+        c.style.background = colors[Math.floor(Math.random() * colors.length)];
+        c.style.width = (5 + Math.random() * 10) + 'px';
+        c.style.height = (5 + Math.random() * 10) + 'px';
+        c.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+        c.style.animationDuration = (2 + Math.random() * 3) + 's';
+        c.style.animationDelay = Math.random() * 2 + 's';
+        container.appendChild(c);
+    }
+}
+
+// ================================================================
+// CANVAS ROUNDRECT POLYFILL
+// ================================================================
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+        if (typeof r === 'number') r = [r, r, r, r];
+        this.beginPath();
+        this.moveTo(x + r[0], y);
+        this.lineTo(x + w - r[1], y);
+        this.quadraticCurveTo(x + w, y, x + w, y + r[1]);
+        this.lineTo(x + w, y + h - r[2]);
+        this.quadraticCurveTo(x + w, y + h, x + w - r[2], y + h);
+        this.lineTo(x + r[3], y + h);
+        this.quadraticCurveTo(x, y + h, x, y + h - r[3]);
+        this.lineTo(x, y + r[0]);
+        this.quadraticCurveTo(x, y, x + r[0], y);
+        this.closePath();
+        return this;
+    };
+}
+
+// ================================================================
+// IDLE RENDER
+// ================================================================
+function idleRender() {
+    if (gameActive) return;
+    requestAnimationFrame(idleRender);
+}
+idleRender();
+</script>
+</body>
+</html>
